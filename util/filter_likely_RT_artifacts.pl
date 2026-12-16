@@ -50,7 +50,7 @@ unless ($genome_lib_dir && $fusion_preds_file) {
 }
 
 my @FREE_PASS = qw(Mitelman chimerdb_omim chimerdb_pubmed ChimerKB ChimerPub
-                   Cosmic HaasMedCancer); # TODO: put in config, currently sharing this here and w/ AnnotFilterRule
+                   HaasMedCancer); # TODO: put in config, currently sharing this here and w/ AnnotFilterRule
 
 my $FREE_PASS_REGEX = join("|", @FREE_PASS);
 
