@@ -1,5 +1,8 @@
 version 1.0
 
+# DEPRECATED (Dec 2026): GRCh37/hg19 CTAT genome libs are no longer supported or updated, and this workflow
+# is no longer published to Dockstore. Use star_fusion_hg38_wf.wdl with a GRCh38 CTAT genome lib.
+
 import "star_fusion_workflow.wdl" as SFW
 
 workflow star_fusion_hg19_wf {

@@ -33,7 +33,7 @@ my $usage = <<__EOUSAGE__;
 #
 #  Required:
 #
-#    --chimeric_junction|J <string>     Chimeric.out.junction file
+#    --chimeric_junction|J <string>     Chimeric.out.junction file (may be gzipped: .gz)
 #
 #    --genome_lib_dir <string>          path to genome lib dir 
 #
@@ -333,12 +333,24 @@ sub get_overlapping_features {
 sub map_chimeric_reads_to_genes {
     my ($junctions_file, $CPU, $final_output_filename) = @_;
 
+    my $tmpdir = "tmp_chim_read_mappings_dir";
+    if (! -d $tmpdir) {
+        mkdir($tmpdir) or die "Error, cannot mkdir $tmpdir";
+    }
+
+    my $uncompressed_junctions_file;
     if ($junctions_file =~ /\.gz$/) {
-        $junctions_file = "gunzip -c $junctions_file > $junctions_file.txt";
-        $junctions_file = "$junctions_file.txt";
+        # threads seek to byte offsets within the file, so it must be uncompressed
+        $uncompressed_junctions_file = "$tmpdir/" . basename($junctions_file, ".gz");
+        my $cmd = "gzip -cd $junctions_file > $uncompressed_junctions_file";
+        my $ret = system($cmd);
+        if ($ret) {
+            die "Error, cmd $cmd died with ret $ret";
+        }
+        $junctions_file = $uncompressed_junctions_file;
     }
         
-    open(my $fh, $junctions_file);
+    open(my $fh, $junctions_file) or die "Error, cannot open file $junctions_file";
 
     ## validate chimeric junctions formatting.\
     my $header_line = <$fh>;
@@ -360,17 +372,11 @@ sub map_chimeric_reads_to_genes {
     my $file_range_per_thread = int($file_end_pos / $CPU);
 
 
-    my $tmpdir = "tmp_chim_read_mappings_dir";
-    if (! -d $tmpdir) {
-        mkdir($tmpdir) or die "Error, cannot mkdir $tmpdir";
-    }
-
-
     my @outfiles;
     my $thread_helper = new Thread_helper($CPU);
     for (my $thread_num = 1; $thread_num <= $CPU; $thread_num++) {
         my $file_begin = $start_begin_pos;
-        my $file_end = $file_begin + $file_range_per_thread;
+        my $file_end = ($thread_num == $CPU) ? $file_end_pos : $file_begin + $file_range_per_thread;
         my $output_filename = "$tmpdir/chimJ_gene_mappings.thread_$thread_num";
         my $thread = threads->create(\&map_chimeric_reads_to_genes_OneThread, $junctions_file, $file_begin, $file_end, $thread_num, $output_filename);
         $thread_helper->add_thread($thread);
@@ -392,6 +398,9 @@ sub map_chimeric_reads_to_genes {
         die "Error, cmd $cmd died with ret $ret";
     }
 
+    if ($uncompressed_junctions_file) {
+        unlink($uncompressed_junctions_file);
+    }
 
     return;
 }
@@ -410,8 +419,16 @@ sub map_chimeric_reads_to_genes_OneThread {
     my $start_time = time();
     my $counter = 0;
     open (my $fh, $junctions_file) or die "Error, cannot open file $junctions_file";
-    seek($fh, $start_pos, 0);
-    while (<$fh>) {
+    # each thread handles the lines that begin within [$start_pos, $end_pos).
+    # $start_pos may fall mid-line, and that line belongs to the previous thread,
+    # so skip ahead to the first line beginning at or after $start_pos.
+    if ($start_pos > 0) {
+        seek($fh, $start_pos - 1, 0) or confess "Error, cannot seek to $start_pos in $junctions_file";
+        <$fh>;
+    }
+    while (tell($fh) < $end_pos) {
+        $_ = <$fh>;
+        last unless defined($_);
         if (/^\#/) { next; }
         if (/^chr_donorA\tbrkpt/) { 
             # header line
@@ -497,10 +514,6 @@ sub map_chimeric_reads_to_genes_OneThread {
         }
     
         print $ofh join("\t", @x) . "\n";
-
-        if (tell($fh) >= $end_pos) {
-            last;
-        }
     }
 
     close $ofh;

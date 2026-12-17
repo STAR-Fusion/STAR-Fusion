@@ -1,4 +1,4 @@
-FROM trinityctat/fusioninspector:2.10.0
+FROM trinityctat/fusioninspector:2.11.5
 
 MAINTAINER bhaas@broadinstitute.org
 
@@ -48,8 +48,8 @@ ENV PICARD_HOME $SRC
 ## STAR-Fusion:
 WORKDIR $SRC
 
-ENV STAR_FUSION_VERSION=1.15.0
-ENV STARF_CHECKOUT=114a6041fafcf545a13b630f85af9b0e67fdbe9a
+ENV STAR_FUSION_VERSION=1.15.2
+ENV STARF_CHECKOUT=17001523d4c89bd40916334e34647ec2d33b88f4
 
 
 RUN apt-get update && apt-get install -y git

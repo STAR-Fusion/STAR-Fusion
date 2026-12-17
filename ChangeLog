@@ -1,8 +1,17 @@
-STAR-Fusion Release v1.15.1, July 1, 2025
-	- prep CTAT genome lib will recognize GRCH38 in the reference name and know how to mask the PAR regions.	
-	- convert to uppercase before entropy calc
-	
+STAR-Fusion Release v1.15.2, Dec 16, 2026
+	- supports the GRCh38 GENCODE v49 CTAT genome lib (Dec 2026) and its updated fusion annotation lib (DepMap 26Q3,
+	  Mitelman, ChimerKB 4.1; COSMIC no longer included)
+	- COSMIC is no longer a free-pass annotation in the reverse-transcription artifact filter
+	- ctat-genome-lib-builder/util/ctat_genome_lib_manager.py: upgrade the fusion annotation lib of an installed genome
+	  lib, and install the mutation lib and virus insertion finding supplements
+	- genome libs supplemented with additional gene models are supported (and noted by the genome lib validator)
+	- accepts a gzipped Chimeric.out.junction file (-J file.gz)
+	- fix for multithreaded partitioning of the chimeric junction file
+	- uses FusionInspector master (v2.11.5+)
+
+
 STAR-Fusion Release v1.15.0, May 5, 2025
+	- prep CTAT genome lib will recognize GRCH38 in the reference name and know how to mask the PAR regions.
 	- no filtering of IGH or DUX4 fusions as likely RT artifacts given that most of these do not have splice breakpoints.
 	
 	
@@ -10,6 +19,7 @@ STAR-Fusion Release v1.14.0, Nov 27, 2024
 	- uses FusionInspector v2.10.0
 	- fusionfilter update, adjusted prioritization of fusions according to splice breakpoints in filtering
 	- check header line of chimeric junctions file formatting to ensure compatibility
+
 
 STAR-Fusion Release v1.13.0, Oct 27, 2023
 	- uses STAR aligner 2.7.11a
